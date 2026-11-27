@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useRemote } from "@/lib/useRemote";
+import LoadState from "@/components/LoadState";
 import Link from "next/link";
 import SearchBar from "@/components/SearchBar";
 import SeasoningCard from "@/components/SeasoningCard";
@@ -26,13 +28,11 @@ type Recipe = {
 };
 
 export default function HomePage() {
-  const [seasonings, setSeasonings] = useState<Seasoning[]>([]);
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-
-  useEffect(() => {
-    fetch("/api/seasonings").then((r) => r.json()).then(setSeasonings);
-    fetch("/api/recipes").then((r) => r.json()).then(setRecipes);
-  }, []);
+  const seasoningState = useRemote<Seasoning[]>("/api/seasonings");
+  const recipeState = useRemote<Recipe[]>("/api/recipes");
+  const seasonings = seasoningState.data ?? [];
+  const [favorites, setFavorites] = useState<Record<number, boolean>>({});
+  const recipes = (recipeState.data ?? []).map(r => ({ ...r, isFavorited: favorites[r.id] ?? r.isFavorited }));
 
   return (
     <div>
@@ -41,7 +41,7 @@ export default function HomePage() {
         <h1 className="text-4xl font-bold mb-4" style={{ color: "#5d4037" }}>
           🐾 喵喵の調味粉食譜筆記本
         </h1>
-        <p className="text-lg mb-8" style={{ color: "#8d6e63" }}>
+        <p className="text-lg mb-8" style={{ color: "#79594f" }}>
           想知道家裡的調味粉能做出什麼料理嗎？喵～來搜尋看看吧！🐱
         </p>
         <div className="flex justify-center">
@@ -51,19 +51,19 @@ export default function HomePage() {
 
       {/* Seasonings */}
       <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-6">
           <h2 className="text-xl font-bold" style={{ color: "#5d4037" }}>🧂 調味粉一覽 ({seasonings.length})</h2>
-          <Link href="/seasonings" className="text-sm font-medium hover:opacity-70" style={{ color: "#e85d7d" }}>
+          <Link href="/seasonings" className="text-sm font-medium hover:opacity-70" style={{ color: "#a82f55" }}>
             查看全部 →
           </Link>
         </div>
-        {seasonings.length === 0 ? (
+        {seasoningState.loading || seasoningState.error ? <LoadState {...seasoningState} /> : seasonings.length === 0 ? (
           <div className="text-center py-10 rounded-2xl" style={{ background: "#fff5f7" }}>
-            <p className="text-lg mb-3" style={{ color: "#8d6e63" }}>還沒有調味粉，快來新增吧！</p>
+            <p className="text-lg mb-3" style={{ color: "#79594f" }}>還沒有調味粉，快來新增吧！</p>
             <Link
               href="/seasonings/new"
               className="cute-btn text-white inline-block"
-              style={{ background: "linear-gradient(135deg, #ff8fab, #e85d7d)" }}
+              style={{ background: "linear-gradient(135deg, #b83b63, #a82f55)" }}
             >
               ＋ 新增調味粉
             </Link>
@@ -87,19 +87,19 @@ export default function HomePage() {
 
       {/* Recent Recipes */}
       <section>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap gap-3 items-center justify-between mb-6">
           <h2 className="text-xl font-bold" style={{ color: "#5d4037" }}>🍽️ 最新食譜 ({recipes.length})</h2>
-          <Link href="/recipes" className="text-sm font-medium hover:opacity-70" style={{ color: "#e85d7d" }}>
+          <Link href="/recipes" className="text-sm font-medium hover:opacity-70" style={{ color: "#a82f55" }}>
             查看全部 →
           </Link>
         </div>
-        {recipes.length === 0 ? (
+        {recipeState.loading || recipeState.error ? <LoadState {...recipeState} /> : recipes.length === 0 ? (
           <div className="text-center py-10 rounded-2xl" style={{ background: "#fff5f7" }}>
-            <p className="text-lg mb-3" style={{ color: "#8d6e63" }}>還沒有食譜，快來新增第一道吧！</p>
+            <p className="text-lg mb-3" style={{ color: "#79594f" }}>還沒有食譜，快來新增第一道吧！</p>
             <Link
               href="/recipes/new"
               className="cute-btn text-white inline-block"
-              style={{ background: "linear-gradient(135deg, #ff8fab, #e85d7d)" }}
+              style={{ background: "linear-gradient(135deg, #b83b63, #a82f55)" }}
             >
               ＋ 新增食譜
             </Link>
@@ -116,7 +116,7 @@ export default function HomePage() {
                 cookingTime={r.cookingTime}
                 difficulty={r.difficulty}
                 isFavorited={r.isFavorited}
-                onFavoriteToggle={(id, newState) => setRecipes(prev => prev.map(r => r.id === id ? { ...r, isFavorited: newState } : r))}
+                onFavoriteToggle={(id, newState) => setFavorites(prev => ({ ...prev, [id]: newState }))}
               />
             ))}
           </div>

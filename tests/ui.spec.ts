@@ -1,0 +1,111 @@
+import { test, expect } from "@playwright/test";
+import axe from "axe-core";
+
+const seasoning = { id: 1, name: "咖哩粉", description: "香香的調味粉", imageUrl: null, flavorProfile: "溫和", _count: { recipes: 1 } };
+const recipe = { id: 1, name: "咖哩飯", description: "暖暖的一餐", photoUrl: null, cookingTime: 15, difficulty: "簡單", isFavorited: true, ingredients: '["米飯"]', steps: '["煮熟"]', seasoningPowders: [{ seasoningPowder: seasoning }] };
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/**", route => {
+    if (route.request().method() !== "GET") return route.fulfill({ status: 500, json: { error: "測試禁止寫入真實資料" } });
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: path === "/api/seasonings" ? [seasoning] : path === "/api/recipes" ? [recipe] : path === "/api/recipes/1" ? recipe : { ...seasoning, recipes: [{ recipe }] } });
+  });
+});
+
+test("取消收藏後移除卡片，送出正確狀態", async ({ page }) => {
+  await page.route("**/api/recipes/1/favorite", async route => {
+    expect(route.request().postDataJSON()).toEqual({ isFavorited: false });
+    await route.fulfill({ json: { ...recipe, isFavorited: false } });
+  });
+  await page.goto("/favorites");
+  const button = page.getByRole("button", { name: "收藏「咖哩飯」" });
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect(page.getByText("還沒有收藏任何食譜，去逛逛吧！")).toBeVisible();
+});
+
+test("收藏失敗保留原狀並可重試", async ({ page }) => {
+  await page.route("**/api/recipes/1/favorite", route => route.abort());
+  await page.goto("/favorites");
+  const button = page.getByRole("button", { name: "收藏「咖哩飯」" });
+  await button.click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("連線失敗");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(button).toBeEnabled();
+});
+
+for (const path of ["/recipes/new", "/recipes/1/edit", "/seasonings/new", "/seasonings/1/edit"]) {
+  test(`${path} 斷線後保留內容並恢復儲存按鈕`, async ({ page }) => {
+    await page.route("**/api/**", route => route.request().method() === "GET" ? route.fallback() : route.abort());
+    await page.goto(path);
+    const name = page.getByLabel(path.startsWith("/recipes") ? /食譜名稱/ : /調味粉名稱/);
+    await name.fill("保留這份內容");
+    if (path === "/recipes/new") await page.getByRole("button", { name: "咖哩粉", exact: true }).click();
+    const save = page.getByRole("button", { name: /💾/ });
+    await save.click();
+    await expect(page.locator("main").getByRole("alert")).toContainText("連線失敗");
+    await expect(save).toBeEnabled();
+    await expect(name).toHaveValue("保留這份內容");
+  });
+}
+
+test("上傳期間禁止重送與儲存，HTTP 錯誤可見", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/upload", async route => { await gate; await route.fulfill({ status: 413, json: { error: "照片太大" } }); });
+  await page.goto("/seasonings/new");
+  await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("test") });
+  await expect(page.getByRole("button", { name: "上傳照片" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /💾/ })).toBeDisabled();
+  release();
+  await expect(page.locator("main").getByRole("alert")).toHaveText("照片太大");
+  await expect(page.getByRole("button", { name: "上傳照片" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /💾/ })).toBeEnabled();
+});
+
+test("載入失敗顯示重試，不誤報沒有資料", async ({ page }) => {
+  await page.route("**/api/recipes", route => route.fulfill({ status: 503, json: { error: "暫時無法載入" } }));
+  await page.goto("/recipes");
+  await expect(page.locator("main").getByRole("alert")).toHaveText("暫時無法載入");
+  await expect(page.getByText("還沒有任何食譜，快來新增第一道吧！")).not.toBeVisible();
+  await page.unroute("**/api/recipes");
+  await page.getByRole("button", { name: "重新載入" }).click();
+  await expect(page.getByRole("heading", { name: "咖哩飯" })).toBeVisible();
+});
+
+test("上傳完成不覆蓋期間輸入的內容", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/upload", async route => { await gate; await route.fulfill({ json: { url: "/cat-paw.svg" } }); });
+  await page.goto("/seasonings/new");
+  await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("test") });
+  await expect(page.getByRole("button", { name: "上傳照片" })).toBeDisabled();
+  await page.getByLabel(/調味粉名稱/).fill("上傳時繼續填寫");
+  release();
+  await expect(page.getByRole("button", { name: "更換照片" })).toBeEnabled();
+  await expect(page.getByLabel(/調味粉名稱/)).toHaveValue("上傳時繼續填寫");
+});
+
+for (const path of ["/", "/favorites", "/recipes", "/seasonings", "/recipes/new", "/seasonings/new", "/recipes/1", "/seasonings/1", "/recipes/1/edit", "/seasonings/1/edit"]) {
+  test(`${path} 手機版無橫向溢出且通過無障礙檢查`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(path);
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page.getByText("🐾 載入中…")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.addScriptTag({ content: axe.source });
+    const violations = await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })));
+    expect(violations).toEqual([]);
+    if (path === "/") await page.screenshot({ path: "test-results/home-mobile.png", fullPage: true });
+  });
+}
+
+test("鍵盤可跳至內容，桌面導覽正常", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "跳至主要內容" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await expect(page.getByRole("navigation", { name: "主要" })).toBeVisible();
+  await page.screenshot({ path: "test-results/home-desktop.png", fullPage: true });
+});

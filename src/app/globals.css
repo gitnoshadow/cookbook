@@ -9,7 +9,7 @@
   --color-accent: #fff3e0;
   --color-bg: #fff5f7;
   --color-text: #5d4037;
-  --color-text-light: #8d6e63;
+  --color-text-light: #79594f;
   --color-card: #ffffff;
   --color-border: #fce4ec;
   --font-sans: var(--font-geist-sans);
@@ -68,4 +68,39 @@ body {
 
 .cute-btn:active {
   transform: scale(0.97);
+}
+
+/* Keep the pastel surfaces, with stronger rose ink for readable controls. */
+body { overflow-wrap: anywhere; }
+main { min-inline-size: 0; }
+.cute-input { min-inline-size: 0; border-color: #a87888; font-size: max(1rem, 1em); }
+.cute-input:focus { border-color: #a82f55; box-shadow: none; }
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 3px solid #a82f55;
+  outline-offset: 3px;
+}
+button, .cute-btn { min-block-size: 44px; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+.primary-button { color: white; background: linear-gradient(135deg, #b83b63, #a82f55); }
+.site-header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.site-brand { font-size: clamp(1rem, .8rem + 1vw, 1.25rem); }
+.site-brand img { flex-shrink: 0; }
+.site-nav { min-inline-size: 0; }
+.site-nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.site-nav a, .site-nav button { display: inline-flex; align-items: center; min-block-size: 44px; padding: .5rem; font-size: .875rem; }
+.site-nav [aria-current="page"] { text-decoration: underline; text-underline-offset: .3em; font-weight: 700; }
+.site-nav .cute-btn { padding-inline: 1rem; }
+.error-message { color: #a02745; background: #fff0f3; border: 1px solid #a02745; border-radius: 12px; padding: .75rem; margin-block: .5rem; font-size: .875rem; }
+.favorite-button { display: grid; place-items: center; inline-size: 44px; border-radius: 50%; background: white; border: 1px solid #a87888; }
+.favorite-error { max-inline-size: min(16rem, 65vw); }
+.skip-link { position: fixed; inset-block-start: .5rem; inset-inline-start: .5rem; z-index: 100; background: white; color: #a82f55; padding: .75rem; border-radius: 12px; transform: translateY(-200%); }
+.skip-link:focus { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .cute-card:hover, .cute-btn:hover, .cute-btn:active { transform: none; }
+}
+@media (forced-colors: active) {
+  :where(a, button, input, textarea, select):focus-visible { outline-color: Highlight; }
+  .cute-btn, .favorite-button { border: 1px solid ButtonText; }
 }

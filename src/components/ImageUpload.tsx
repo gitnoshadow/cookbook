@@ -1,13 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Image from "next/image";
+import { useRef, useState, useId } from "react";
+
+import { errorMessage, readJson } from "@/lib/http";
 
 type ImageUploadProps = {
   onUpload: (url: string) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   currentImage?: string | null;
 };
 
-export default function ImageUpload({ onUpload, currentImage }: ImageUploadProps) {
+export default function ImageUpload({ onUpload, currentImage, onUploadingChange }: ImageUploadProps) {
+  const statusId = useId();
+  const busy = useRef(false);
+  const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(currentImage || null);
   const [uploading, setUploading] = useState(false);
@@ -16,26 +23,33 @@ export default function ImageUpload({ onUpload, currentImage }: ImageUploadProps
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || busy.current) return;
+    busy.current = true;
+    setError("");
 
     const formData = new FormData();
     formData.append("file", file);
 
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await readJson<{ url: string }>(res);
+      if (!data.url) throw new Error("上傳失敗，請再試一次");
       if (data.url) {
         setPreview(data.url);
         onUpload(data.url);
       }
-    } catch {
-      alert("上傳失敗，請再試一次");
+    } catch (error) {
+      setError(errorMessage(error));
     } finally {
+      busy.current = false;
       setUploading(false);
+      onUploadingChange?.(false);
+      if (inputRef.current) inputRef.current.value = "";
     }
   };
 
@@ -51,20 +65,24 @@ export default function ImageUpload({ onUpload, currentImage }: ImageUploadProps
       <button
         type="button"
         onClick={handleClick}
+        disabled={uploading}
+        aria-label={preview ? "更換照片" : "上傳照片"}
+        aria-describedby={error ? statusId : undefined}
         className="cute-btn border-2 border-dashed w-full h-32 flex flex-col items-center justify-center gap-2"
         style={{ borderColor: "#fce4ec", background: "#fff5f7" }}
       >
         {uploading ? (
           <span className="text-lg">⏳ 上傳中...</span>
         ) : preview ? (
-          <img src={preview} alt="preview" className="h-full object-contain rounded-lg" />
+          <Image src={preview} alt="已上傳的照片預覽" width={320} height={128} unoptimized className="h-full w-auto object-contain rounded-lg" />
         ) : (
           <>
             <span className="text-3xl">📸</span>
-            <span className="text-sm" style={{ color: "#8d6e63" }}>點擊上傳照片</span>
+            <span className="text-sm" style={{ color: "#79594f" }}>點擊上傳照片</span>
           </>
         )}
       </button>
+      {error && <p id={statusId} role="alert" className="error-message">{error}</p>}
     </div>
   );
 }

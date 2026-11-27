@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## UI regression checks
+
+Run `npm run lint`, `npx tsc --noEmit`, and `npm run build`, then `npm run test:e2e`.
+The browser suite uses an installed Google Chrome and starts the production build on port 3100.
+All API requests are intercepted with fixtures; tests never write to the real database.
+Coverage includes favorite removal, failed saves/uploads, retry states, mobile overflow,
+keyboard navigation, and automated WCAG A/AA checks on the main application routes.

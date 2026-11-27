@@ -27,8 +27,9 @@ export default function RootLayout({
   return (
     <html lang="zh-TW" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen">
+        <a href="#main-content" className="skip-link">跳至主要內容</a>
         <Navbar />
-        <main className="max-w-6xl mx-auto px-4 py-8">
+        <main id="main-content" tabIndex={-1} className="max-w-6xl mx-auto px-4 py-8">
           {children}
         </main>
       </body>

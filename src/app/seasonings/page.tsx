@@ -1,7 +1,9 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { useRemote } from "@/lib/useRemote";
+import LoadState from "@/components/LoadState";
 import Link from "next/link";
 import SeasoningCard from "@/components/SeasoningCard";
 
@@ -17,32 +19,28 @@ type Seasoning = {
 function SeasoningsContent() {
   const searchParams = useSearchParams();
   const query = searchParams.get("q") || "";
-  const [seasonings, setSeasonings] = useState<Seasoning[]>([]);
-
-  useEffect(() => {
-    const url = query ? `/api/seasonings?q=${encodeURIComponent(query)}` : "/api/seasonings";
-    fetch(url).then((r) => r.json()).then(setSeasonings);
-  }, [query]);
+  const state = useRemote<Seasoning[]>(query ? `/api/seasonings?q=${encodeURIComponent(query)}` : "/api/seasonings");
+  const seasonings = state.data ?? [];
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex flex-wrap gap-3 items-center justify-between mb-8">
         <h1 className="text-2xl font-bold" style={{ color: "#5d4037" }}>
           {query ? `🔍 搜尋「${query}」的結果` : "🧂 所有調味粉"}
         </h1>
         <Link
           href="/seasonings/new"
           className="cute-btn text-white"
-          style={{ background: "linear-gradient(135deg, #ff8fab, #e85d7d)" }}
+          style={{ background: "linear-gradient(135deg, #b83b63, #a82f55)" }}
         >
           ＋ 新增調味粉
         </Link>
       </div>
 
-      {seasonings.length === 0 ? (
+      {state.loading || state.error ? <LoadState {...state} /> : seasonings.length === 0 ? (
         <div className="text-center py-20">
           <p className="text-5xl mb-4">🧂</p>
-          <p className="text-lg" style={{ color: "#8d6e63" }}>
+          <p className="text-lg" style={{ color: "#79594f" }}>
             {query ? "沒有找到符合的調味粉，換個關鍵字試試？" : "還沒有任何調味粉，點擊上方按鈕新增吧！"}
           </p>
         </div>

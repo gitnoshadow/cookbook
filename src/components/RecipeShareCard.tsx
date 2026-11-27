@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useRef } from "react";
-import { toPng } from "html-to-image";
+
 
 type RecipeShareCardProps = {
   name: string;
@@ -22,6 +23,7 @@ export default function RecipeShareCard({
   const handleShare = async () => {
     if (!cardRef.current) return;
     try {
+      const { toPng } = await import("html-to-image");
       const dataUrl = await toPng(cardRef.current, { quality: 1, pixelRatio: 2 });
       const link = document.createElement("a");
       link.download = `${name}.png`;
@@ -45,25 +47,25 @@ export default function RecipeShareCard({
       >
         <div className="text-center mb-4">
           <div className="flex justify-center mb-2">
-            <img src="/cat-paw.svg" alt="cat" className="w-8 h-8" />
-            <img src="/cat-paw.svg" alt="cat" className="w-8 h-8" />
-            <img src="/cat-paw.svg" alt="cat" className="w-8 h-8" />
+            <Image src="/cat-paw.svg" alt="" width={32} height={32} />
+            <Image src="/cat-paw.svg" alt="" width={32} height={32} />
+            <Image src="/cat-paw.svg" alt="" width={32} height={32} />
           </div>
           <h2 className="text-2xl font-bold" style={{ color: "#5d4037" }}>{name}</h2>
-          {description && <p className="text-sm mt-1" style={{ color: "#8d6e63" }}>{description}</p>}
-          <div className="flex justify-center gap-3 mt-2 text-xs" style={{ color: "#8d6e63" }}>
+          {description && <p className="text-sm mt-1" style={{ color: "#79594f" }}>{description}</p>}
+          <div className="flex justify-center gap-3 mt-2 text-xs" style={{ color: "#79594f" }}>
             {cookingTime && <span>⏱ {cookingTime} 分</span>}
             {difficulty && <span>📊 {difficulty}</span>}
           </div>
         </div>
 
         {photoUrl && (
-          <img src={photoUrl} alt={name} className="w-full h-40 object-cover rounded-2xl mb-4" />
+          <Image src={photoUrl} alt={name} width={384} height={160} unoptimized className="w-full h-40 object-cover rounded-2xl mb-4" />
         )}
 
         <div className="flex flex-wrap justify-center gap-1 mb-4">
           {seasoningNames.map((s) => (
-            <span key={s} className="text-xs rounded-full px-3 py-1" style={{ background: "#ffd6e0", color: "#e85d7d" }}>
+            <span key={s} className="text-xs rounded-full px-3 py-1" style={{ background: "#ffd6e0", color: "#a82f55" }}>
               🧂 {s}
             </span>
           ))}
@@ -75,7 +77,7 @@ export default function RecipeShareCard({
             <ul className="text-xs flex flex-col gap-1">
               {ingredients.map((ing, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#ff8fab" }}></span>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#b83b63" }}></span>
                   {ing}
                 </li>
               ))}
@@ -89,7 +91,7 @@ export default function RecipeShareCard({
             <ol className="text-xs flex flex-col gap-2">
               {steps.slice(0, 5).map((step, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="font-bold flex-shrink-0" style={{ color: "#ff8fab" }}>{i + 1}.</span>
+                  <span className="font-bold flex-shrink-0" style={{ color: "#a82f55" }}>{i + 1}.</span>
                   <span>{step}</span>
                 </li>
               ))}
@@ -97,7 +99,7 @@ export default function RecipeShareCard({
           </div>
         )}
 
-        <div className="text-center mt-4 text-xs" style={{ color: "#e85d7d" }}>
+        <div className="text-center mt-4 text-xs" style={{ color: "#a82f55" }}>
           🐾 喵喵の調味粉食譜筆記本
         </div>
       </div>
@@ -105,7 +107,7 @@ export default function RecipeShareCard({
       <button
         onClick={handleShare}
         className="cute-btn text-white px-8 py-3"
-        style={{ background: "linear-gradient(135deg, #ff8fab, #e85d7d)" }}
+        style={{ background: "linear-gradient(135deg, #b83b63, #a82f55)" }}
       >
         📸 下載食譜圖片
       </button>
