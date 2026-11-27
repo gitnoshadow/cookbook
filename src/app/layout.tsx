@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import FeedbackProvider from "@/components/FeedbackProvider";
 import Navbar from "@/components/Navbar";
 
 const geistSans = Geist({
@@ -27,11 +28,13 @@ export default function RootLayout({
   return (
     <html lang="zh-TW" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen">
-        <a href="#main-content" className="skip-link">跳至主要內容</a>
-        <Navbar />
-        <main id="main-content" tabIndex={-1} className="max-w-6xl mx-auto px-4 py-8">
-          {children}
-        </main>
+        <FeedbackProvider>
+          <a href="#main-content" className="skip-link">跳至主要內容</a>
+          <Navbar />
+          <main id="main-content" tabIndex={-1} className="max-w-6xl mx-auto px-4 py-8">
+            {children}
+          </main>
+        </FeedbackProvider>
       </body>
     </html>
   );

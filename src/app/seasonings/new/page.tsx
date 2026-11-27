@@ -4,12 +4,14 @@ import { errorMessage, readJson } from "@/lib/http";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useFeedback } from "@/components/FeedbackProvider";
 import ImageUpload from "@/components/ImageUpload";
 
 type SearchResult = { id: number; name: string; description: string | null };
 
 export default function NewSeasoningPage() {
   const router = useRouter();
+  const notify = useFeedback();
   const [form, setForm] = useState({
     name: "", imageUrl: "",
     brand: "", ingredients: "", flavorProfile: "", mainUse: "", pairingSuggestions: "",
@@ -45,6 +47,7 @@ export default function NewSeasoningPage() {
         body: JSON.stringify(form),
       });
       await readJson(res);
+      notify("記下來了，喵！調味粉已儲存");
       router.push("/seasonings");
     } catch (error) { setError(errorMessage(error)); }
     finally { setSaving(false); }

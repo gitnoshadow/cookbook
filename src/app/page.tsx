@@ -37,9 +37,9 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section className="text-center py-12">
+      <section className="welcome-hero text-center py-12">
         <h1 className="text-4xl font-bold mb-4" style={{ color: "#5d4037" }}>
-          🐾 喵喵の調味粉食譜筆記本
+          <span className="welcome-paw" aria-hidden="true">🐾</span> 喵喵の調味粉食譜筆記本
         </h1>
         <p className="text-lg mb-8" style={{ color: "#79594f" }}>
           想知道家裡的調味粉能做出什麼料理嗎？喵～來搜尋看看吧！🐱
@@ -69,7 +69,7 @@ export default function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="card-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {seasonings.slice(0, 10).map((s) => (
               <SeasoningCard
                 key={s.id}
@@ -105,7 +105,7 @@ export default function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="card-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {recipes.slice(0, 6).map((r) => (
               <RecipeCard
                 key={r.id}

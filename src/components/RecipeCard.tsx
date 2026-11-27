@@ -22,10 +22,10 @@ export default function RecipeCard({ id, name, description, photoUrl, cookingTim
   return (
     <div className="relative">
       <Link href={`/recipes/${id}`}>
-        <div className="cute-card overflow-hidden h-full flex flex-col">
+        <div className="cute-card interactive-card overflow-hidden h-full flex flex-col">
           <div className="relative h-40 bg-gradient-to-br from-pink-100 to-orange-100 flex items-center justify-center text-5xl overflow-hidden">
             {photoUrl ? (
-              <Photo src={photoUrl} alt={name} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" />
+              <Photo src={photoUrl} alt={name} className="card-photo" sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" />
             ) : (
               "🍳"
             )}

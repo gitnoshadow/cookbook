@@ -109,3 +109,115 @@ test("鍵盤可跳至內容，桌面導覽正常", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "主要" })).toBeVisible();
   await page.screenshot({ path: "test-results/home-desktop.png", fullPage: true });
 });
+
+test("收藏成功才播放愛心回饋，重新載入不自動慶祝", async ({ page }) => {
+  await page.route("**/api/recipes", route => route.fulfill({ json: [{ ...recipe, isFavorited: false }] }));
+  await page.goto("/recipes");
+  const button = page.getByRole("button", { name: "收藏「咖哩飯」" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await button.click();
+  await expect(page.locator(".heart-burst")).toHaveCount(0);
+  await page.route("**/api/recipes/1/favorite", route => route.fulfill({ json: { ...recipe, isFavorited: true } }));
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".heart-burst")).toHaveCount(1);
+  await expect(page.locator(".heart-pop")).toHaveCSS("animation-name", "heart-pop");
+  await page.reload();
+  await expect(page.locator(".heart-burst")).toHaveCount(0);
+});
+
+for (const mode of ["normal", "reduced", "fallback"] as const) {
+  test(`${mode} 增刪食材與步驟保留內容、焦點及正確提交資料`, async ({ page }) => {
+    if (mode === "reduced") await page.emulateMedia({ reducedMotion: "reduce" });
+    if (mode === "fallback") await page.addInitScript(() => { Object.defineProperty(document, "startViewTransition", { value: undefined }); });
+    await page.goto("/recipes/new");
+    await page.getByLabel(/食譜名稱/).fill("測試動態食譜");
+    await page.getByRole("button", { name: "咖哩粉", exact: true }).click();
+    for (const label of ["食材", "步驟"]) {
+      await page.getByLabel(`${label} 1`, { exact: true }).fill("刪掉的內容");
+      await page.getByRole("button", { name: `＋ 新增${label}` }).click();
+      const second = page.getByLabel(`${label} 2`, { exact: true });
+      await expect(second).toBeFocused();
+      await second.fill("保留的內容");
+      await page.getByRole("button", { name: `刪除${label} 1` }).click();
+      await expect(page.getByLabel(`${label} 1`, { exact: true })).toHaveValue("保留的內容");
+      await expect(page.getByLabel(`${label} 1`, { exact: true })).toBeFocused();
+      await expect(page.getByLabel(`${label} 2`, { exact: true })).toHaveCount(0);
+    }
+    await page.route("**/api/recipes", async route => {
+      if (route.request().method() === "GET") return route.fallback();
+      expect(route.request().postDataJSON()).toMatchObject({ ingredients: ["保留的內容"], steps: ["保留的內容"] });
+      await route.fulfill({ json: recipe });
+    });
+    await page.getByRole("button", { name: /💾/ }).click();
+    await expect(page).toHaveURL(/\/recipes$/);
+    await expect(page.getByRole("status").filter({ hasText: "記下來了，喵！食譜已儲存" })).toBeVisible();
+  });
+}
+
+test("四個表單成功提示跨頁保留，失敗不顯示成功", async ({ page }) => {
+  for (const path of ["/recipes/new", "/recipes/1/edit", "/seasonings/new", "/seasonings/1/edit"]) {
+    await page.goto(path);
+    await page.getByLabel(path.startsWith("/recipes") ? /食譜名稱/ : /調味粉名稱/).fill("測試儲存");
+    if (path === "/recipes/new") await page.getByRole("button", { name: "咖哩粉", exact: true }).click();
+    await page.getByRole("button", { name: /💾/ }).click();
+    await expect(page.locator("main").getByRole("alert")).toBeVisible();
+    await expect(page.locator(".success-notice")).toHaveCount(0);
+    const handler = async (route: import("@playwright/test").Route) => route.request().method() === "GET" ? route.fallback() : route.fulfill({ json: recipe });
+    await page.route("**/api/**", handler);
+    await page.getByRole("button", { name: /💾/ }).click();
+    await expect(page).not.toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator(".success-notice")).toContainText("記下來了，喵！");
+    await page.getByRole("button", { name: "關閉成功提示" }).click();
+    await expect(page.locator(".success-notice")).toHaveCount(0);
+    await page.unroute("**/api/**", handler);
+  }
+});
+
+test("手機減少動態模式不播放空間動畫且仍能操作", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "咖哩飯" })).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "＋ 新增調味粉" }).first().click();
+  await expect(page.getByLabel(/調味粉名稱/)).toBeVisible();
+});
+
+test("首頁歡迎與卡片進場有限次播放，上傳貓掌會停止", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".welcome-paw")).toHaveCSS("animation-iteration-count", "1");
+  await expect(page.locator(".card-grid").first().locator(":scope > *").first()).toHaveCSS("animation-name", "soft-arrival");
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/upload", async route => { await gate; await route.fulfill({ json: { url: "/cat-paw.svg" } }); });
+  await page.goto("/seasonings/new");
+  await page.locator('input[type="file"]').setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("test") });
+  await expect(page.locator(".upload-paws i").first()).toHaveCSS("animation-iteration-count", "4");
+  release();
+  await expect(page.getByRole("status").filter({ hasText: "照片上傳完成" })).toBeVisible();
+  await expect(page.locator(".photo-arrival")).toBeVisible();
+});
+
+test.describe("手機觸控", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  test("觸控增刪與儲存提示可用，沒有殘留動畫", async ({ page }) => {
+    await page.route("**/api/recipes", route => route.request().method() === "GET" ? route.fallback() : route.fulfill({ json: recipe }));
+    await page.goto("/recipes/new");
+    await page.getByLabel(/食譜名稱/).fill("手機料理");
+    await page.getByRole("button", { name: "咖哩粉", exact: true }).tap();
+    await page.getByRole("button", { name: "＋ 新增步驟" }).tap();
+    await expect(page.getByLabel("步驟 2", { exact: true })).toBeFocused();
+    await page.getByLabel("步驟 2", { exact: true }).fill("完成料理");
+    await page.getByRole("button", { name: "刪除步驟 1" }).tap();
+    await expect(page.getByLabel("步驟 1", { exact: true })).toHaveValue("完成料理");
+    await page.getByRole("button", { name: /💾/ }).tap();
+    await expect(page).toHaveURL(/\/recipes$/);
+    await expect(page.locator(".success-notice")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length)).toBe(0);
+    await page.screenshot({ path: "test-results/success-mobile.png", fullPage: true });
+  });
+});

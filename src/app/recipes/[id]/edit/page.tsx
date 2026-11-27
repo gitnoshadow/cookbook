@@ -3,7 +3,9 @@
 import { errorMessage, readJson } from "@/lib/http";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useFeedback } from "@/components/FeedbackProvider";
 import ImageUpload from "@/components/ImageUpload";
+import AnimatedListEditor from "@/components/AnimatedListEditor";
 import StepsEditor from "@/components/StepsEditor";
 
 type Seasoning = { id: number; name: string };
@@ -11,6 +13,7 @@ type Seasoning = { id: number; name: string };
 export default function EditRecipePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const notify = useFeedback();
   const [seasonings, setSeasonings] = useState<Seasoning[]>([]);
   const [form, setForm] = useState({
     name: "",
@@ -76,6 +79,7 @@ export default function EditRecipePage() {
         }),
       });
       await readJson(res);
+      notify("記下來了，喵！食譜已儲存");
       router.push(`/recipes/${id}`);
     } catch (error) { setError(errorMessage(error)); }
     finally { setSaving(false); }
@@ -125,18 +129,9 @@ export default function EditRecipePage() {
           </div>
         </div>
 
-        <div>
-          <p className="font-semibold block mb-2" style={{ color: "#5d4037" }}>🥘 食材</p>
-          {form.ingredients.map((ing, i) => (
-            <div key={i} className="flex gap-2 mb-2">
-              <input aria-label={`食材 ${i + 1}`} value={ing} onChange={(e) => { const ni = [...form.ingredients]; ni[i] = e.target.value; setForm({ ...form, ingredients: ni }); }} placeholder={`食材 ${i + 1}`} className="cute-input flex-1" />
-              {form.ingredients.length > 1 && <button type="button" aria-label={`刪除食材 ${i + 1}`} onClick={() => setForm({ ...form, ingredients: form.ingredients.filter((_, j) => j !== i) })} className="text-lg">❌</button>}
-            </div>
-          ))}
-          <button type="button" onClick={() => setForm({ ...form, ingredients: [...form.ingredients, ""] })} className="cute-btn text-sm" style={{ color: "#a82f55" }}>＋ 新增食材</button>
-        </div>
+        <AnimatedListEditor kind="ingredients" values={form.ingredients} onChange={(ingredients) => setForm(previous => ({ ...previous, ingredients }))} />
 
-        <StepsEditor steps={form.steps} onChange={(steps) => setForm({ ...form, steps })} />
+        <StepsEditor steps={form.steps} onChange={(steps) => setForm(previous => ({ ...previous, steps }))} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="flex-1">

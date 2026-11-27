@@ -140,7 +140,7 @@ export default function SeasoningDetailPage() {
           <p style={{ color: "#79594f" }}>還沒有食譜，快來新增第一道吧！</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="card-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {data.recipes.map((r) => (
               <RecipeCard
               key={r.recipe.id}

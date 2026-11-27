@@ -12,6 +12,8 @@ type ImageUploadProps = {
 };
 
 export default function ImageUpload({ onUpload, currentImage, onUploadingChange }: ImageUploadProps) {
+  const [photoReady, setPhotoReady] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
   const statusId = useId();
   const busy = useRef(false);
   const [error, setError] = useState("");
@@ -26,6 +28,8 @@ export default function ImageUpload({ onUpload, currentImage, onUploadingChange 
     if (!file || busy.current) return;
     busy.current = true;
     setError("");
+    setUploaded(false);
+    setPhotoReady(false);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -41,6 +45,7 @@ export default function ImageUpload({ onUpload, currentImage, onUploadingChange 
       if (!data.url) throw new Error("上傳失敗，請再試一次");
       if (data.url) {
         setPreview(data.url);
+        setUploaded(true);
         onUpload(data.url);
       }
     } catch (error) {
@@ -72,9 +77,9 @@ export default function ImageUpload({ onUpload, currentImage, onUploadingChange 
         style={{ borderColor: "#fce4ec", background: "#fff5f7" }}
       >
         {uploading ? (
-          <span className="text-lg">⏳ 上傳中...</span>
+          <span className="upload-progress"><span className="upload-paws" aria-hidden="true"><i>🐾</i><i>🐾</i><i>🐾</i></span><span>正在上傳照片，喵…</span></span>
         ) : preview ? (
-          <Image src={preview} alt="已上傳的照片預覽" width={320} height={128} unoptimized className="h-full w-auto object-contain rounded-lg" />
+          <Image src={preview} alt="已上傳的照片預覽" width={320} height={128} unoptimized onLoad={() => setPhotoReady(true)} key={preview} className={`h-full w-auto object-contain rounded-lg ${uploaded && photoReady ? "photo-arrival" : ""}`} />
         ) : (
           <>
             <span className="text-3xl">📸</span>
@@ -82,6 +87,7 @@ export default function ImageUpload({ onUpload, currentImage, onUploadingChange 
           </>
         )}
       </button>
+      <p role="status" className="upload-status">{uploading ? "照片上傳中" : uploaded ? "✓ 照片上傳完成" : ""}</p>
       {error && <p id={statusId} role="alert" className="error-message">{error}</p>}
     </div>
   );
