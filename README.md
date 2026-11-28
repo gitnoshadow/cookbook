@@ -42,3 +42,11 @@ The browser suite uses an installed Google Chrome and starts the production buil
 All API requests are intercepted with fixtures; tests never write to the real database.
 Coverage includes favorite removal, failed saves/uploads, retry states, mobile overflow,
 keyboard navigation, and automated WCAG A/AA checks on the main application routes.
+
+## Release version
+
+The header, footer, and `/api/health` use the version in `package.json` through
+`src/lib/version.ts`. Update it together with the root version in `package-lock.json`
+for each release so the visible version identifies the deployed UI.
+
+Version 0.2.0 adds the cat surprise and persistent background animation controls.

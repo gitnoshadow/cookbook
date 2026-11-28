@@ -3,11 +3,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { errorMessage } from "@/lib/http";
+import { BackgroundMotionToggle } from "./AtmosphereProvider";
+import CatSurprise from "./CatSurprise";
 
-export default function Navbar() {
+export default function Navbar({ version }: { version: string }) {
   const pathname = usePathname();
+  const catId = useId();
+  const catButton = useRef<HTMLButtonElement>(null);
+  const [catPath, setCatPath] = useState<string | null>(null);
+  const catOpen = catPath === pathname;
+  function closeCat() { setCatPath(null); catButton.current?.focus(); }
   const lock = useRef(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
@@ -31,10 +38,13 @@ export default function Navbar() {
   }
   return <header className="site-header bg-white cute-shadow">
     <div className="site-header-inner max-w-6xl mx-auto px-4 py-3">
-      <Link href="/" className="site-brand flex items-center gap-2 font-bold" style={{ color: "#a82f55" }}>
-        <Image src="/cat-paw.svg" alt="" width={28} height={28} />
-        <span>喵喵の調味粉食譜筆記本</span>
-      </Link>
+      <div className="brand-group">
+        <button ref={catButton} type="button" className="cat-trigger" aria-label="小貓互動彩蛋" aria-expanded={catOpen} aria-controls={catId} onClick={() => setCatPath(catOpen ? null : pathname)} onKeyDown={event => { if (event.key === "Escape" && catOpen) closeCat(); }}>
+          <Image src="/cat-paw.svg" alt="" width={28} height={28} />
+        </button>
+        <Link href="/" className="site-brand font-bold" style={{ color: "#a82f55" }}>喵喵の調味粉食譜筆記本</Link>
+        <span className="version-badge" aria-label={`網站版本 ${version}`}>v{version}</span>
+      </div>
       <nav aria-label="主要" className="site-nav">
         <ul>
           {[["/seasonings", "所有調味粉"], ["/recipes", "所有食譜"], ["/favorites", "⭐ 我的最愛"]].map(([href, label]) => <li key={href}>
@@ -42,9 +52,11 @@ export default function Navbar() {
           </li>)}
           <li><button type="button" disabled={exporting} onClick={exportBackup}>{exporting ? "匯出中…" : "📥 匯出"}</button></li>
           <li><Link href="/seasonings/new" className="cute-btn primary-button" aria-current={pathname === "/seasonings/new" ? "page" : undefined}>＋ 新增調味粉</Link></li>
+          <li><BackgroundMotionToggle /></li>
         </ul>
       </nav>
     </div>
+    {catOpen && <div className="max-w-6xl mx-auto px-4 pb-4"><CatSurprise id={catId} onClose={closeCat} /></div>}
     {error && <p role="alert" className="error-message max-w-6xl mx-auto">{error}</p>}
   </header>;
 }

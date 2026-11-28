@@ -171,3 +171,55 @@ button:disabled { cursor: wait; opacity: .65; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Six small compositor-only decorations; fewer layers on phones. */
+.atmosphere-shell { position: relative; isolation: isolate; min-block-size: 100vh; min-block-size: 100dvh; }
+.ambient-decorations { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ambient-decorations span { position: absolute; color: #d96b92; opacity: .22; font-size: 2rem; }
+.ambient-decorations span:nth-child(1) { inset-inline-start: 4%; inset-block-start: 22%; }
+.ambient-decorations span:nth-child(2) { inset-inline-end: 5%; inset-block-start: 38%; color: #c28b43; }
+.ambient-decorations span:nth-child(3) { inset-inline-start: 9%; inset-block-start: 78%; }
+.ambient-decorations span:nth-child(4) { inset-inline-end: 12%; inset-block-start: 84%; }
+.ambient-decorations span:nth-child(5) { inset-inline-start: 42%; inset-block-start: 15%; color: #c28b43; }
+.ambient-decorations span:nth-child(6) { inset-inline-end: 38%; inset-block-start: 62%; }
+.brand-group { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.brand-group .site-brand { flex: 1; min-inline-size: 10rem; }
+.cat-trigger { display: grid; place-items: center; flex-shrink: 0; inline-size: 44px; border-radius: 50%; background: #fff0f5; }
+.cat-trigger[aria-expanded="true"] { outline: 2px solid #a82f55; outline-offset: 2px; }
+.version-badge { border: 1px solid #c68a9f; border-radius: 999px; padding: .15rem .5rem; color: #79344c; background: #fff5f7; font-size: .75rem; white-space: nowrap; }
+.background-control { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.background-toggle { gap: .35rem; color: #79344c; border: 1px solid #a87888; border-radius: 12px; background: #fff5f7; }
+.background-toggle[aria-pressed="true"] { background: #ffe4ec; }
+.background-toggle:disabled { cursor: default; opacity: 1; }
+.toggle-indicator { font-size: .75rem; border-radius: 999px; padding-inline: .35rem; background: white; }
+.motion-note { color: #79594f; font-size: .75rem; }
+.cat-surprise { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem; border: 1px solid #c68a9f; border-radius: 24px; background: linear-gradient(135deg, #fff5f7, #ffe4ec); }
+.cat-portrait { inline-size: 7rem; flex-shrink: 0; margin-inline: auto; }
+.cat-message { flex: 1; min-inline-size: min(100%, 14rem); color: #79344c; }
+.cat-encouragement { margin-block: .5rem .75rem; }
+.site-footer { padding: 1.5rem 1rem 6rem; color: #79594f; font-size: .875rem; text-align: center; }
+.site-footer span { display: inline-block; margin-inline-start: .5rem; font-weight: 600; }
+@keyframes ambient-float { from { transform: translate3d(0, 0, 0) rotate(-8deg); } to { transform: translate3d(12px, -42px, 0) rotate(12deg); } }
+@keyframes cat-wave { 0%, 100% { transform: rotate(0); } 30%, 65% { transform: rotate(-15deg); } 45%, 80% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .ambient-decorations:not([hidden]) span { animation: ambient-float 12s ease-in-out infinite alternate; }
+  .ambient-decorations span:nth-child(even) { animation-duration: 16s; animation-delay: -5s; }
+  .ambient-decorations span:nth-child(3n) { animation-delay: -9s; }
+  .ambient-decorations[data-paused="true"] span { animation-play-state: paused; }
+  .cat-portrait { animation: soft-arrival 260ms ease-out; }
+  .cat-wave { transform-box: fill-box; transform-origin: 50% 100%; animation: cat-wave 1400ms ease-out; }
+  .cat-trigger:active { transform: scale(.96); }
+}
+@media (max-width: 640px) {
+  .brand-group { display: grid; grid-template-columns: 44px minmax(0, 1fr); row-gap: .15rem; }
+  .brand-group .cat-trigger { grid-row: 1 / span 2; }
+  .brand-group .site-brand { min-inline-size: 0; font-size: 1rem; }
+  .brand-group .version-badge { grid-column: 2; justify-self: start; }
+  .ambient-decorations span:nth-child(n+4) { display: none; animation: none; }
+  .ambient-decorations span { font-size: 1.5rem; opacity: .18; }
+}
+@media (prefers-reduced-motion: reduce) { .ambient-decorations { display: none; } }
+@media (forced-colors: active) {
+  .ambient-decorations { display: none; }
+  .cat-trigger, .background-toggle, .version-badge, .cat-surprise { border: 1px solid ButtonText; }
+}

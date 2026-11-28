@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FeedbackProvider from "@/components/FeedbackProvider";
 import Navbar from "@/components/Navbar";
+import AtmosphereProvider from "@/components/AtmosphereProvider";
+import { APP_VERSION } from "@/lib/version";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,13 +30,16 @@ export default function RootLayout({
   return (
     <html lang="zh-TW" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="min-h-screen">
+        <AtmosphereProvider>
         <FeedbackProvider>
           <a href="#main-content" className="skip-link">跳至主要內容</a>
-          <Navbar />
+          <Navbar version={APP_VERSION} />
           <main id="main-content" tabIndex={-1} className="max-w-6xl mx-auto px-4 py-8">
             {children}
           </main>
+          <footer className="site-footer">🐾 喵喵の調味粉食譜筆記本 <span>v{APP_VERSION}</span></footer>
         </FeedbackProvider>
+        </AtmosphereProvider>
       </body>
     </html>
   );

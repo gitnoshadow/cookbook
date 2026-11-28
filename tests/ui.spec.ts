@@ -217,7 +217,113 @@ test.describe("手機觸控", () => {
     await expect(page).toHaveURL(/\/recipes$/);
     await expect(page.locator(".success-notice")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running").length)).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && !((a.effect as KeyframeEffect)?.target as Element)?.closest(".ambient-decorations")).length)).toBe(0);
     await page.screenshot({ path: "test-results/success-mobile.png", fullPage: true });
+  });
+});
+
+test("背景開關立即停止動畫並跨頁、重新整理記住選擇", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "背景飄動", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".ambient-decorations")).toBeVisible();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".ambient-decorations")).toBeHidden();
+  expect(await page.locator(".ambient-decorations").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.getByRole("link", { name: "所有食譜", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("系統減少動態即時停止背景，小貓仍可操作", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const toggle = page.getByRole("button", { name: "背景飄動", exact: true });
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".ambient-decorations")).toBeHidden();
+  await page.getByRole("button", { name: "小貓互動彩蛋" }).click();
+  await expect(page.getByRole("region", { name: "小貓的料理鼓勵" })).toBeVisible();
+  expect(await page.locator(".cat-surprise").evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("小貓彩蛋支援鍵盤、鼓勵語切換與關閉後焦點", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "小貓互動彩蛋" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  const region = page.getByRole("region", { name: "小貓的料理鼓勵" });
+  await expect(region).toContainText("喵～今天也一起做點好吃的吧！");
+  await region.getByRole("button", { name: "再給我一句鼓勵" }).click();
+  await expect(region).toContainText("一點香料、一點耐心，就是你的獨家味道。");
+  await page.keyboard.press("Escape");
+  await expect(region).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Space");
+  await region.getByRole("button", { name: "收起小貓" }).click();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("儲存空間被封鎖時背景開關仍可操作", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new Error("Storage blocked"); };
+    Storage.prototype.setItem = () => { throw new Error("Storage blocked"); };
+  });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "背景飄動", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("link", { name: "所有食譜", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("分頁隱藏時背景暫停，回來後恢復", async ({ page }) => {
+  await page.goto("/");
+  const decorations = page.locator(".ambient-decorations");
+  await expect(decorations).toHaveAttribute("data-paused", "false");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(decorations).toHaveAttribute("data-paused", "true");
+  await expect(decorations.locator("span").first()).toHaveCSS("animation-play-state", "paused");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(decorations).toHaveAttribute("data-paused", "false");
+});
+
+test.describe("手機彩蛋與版號", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 800 }, deviceScaleFactor: 2 });
+  test("顯示 v0.2.0，小貓與開關無溢出且通過無障礙檢查", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByLabel("網站版本 0.2.0")).toHaveText("v0.2.0");
+    await expect(page.getByRole("contentinfo")).toContainText("v0.2.0");
+    await page.getByRole("button", { name: "小貓互動彩蛋" }).tap();
+    await expect(page.getByRole("region", { name: "小貓的料理鼓勵" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.locator(".ambient-decorations span:visible").count()).toBe(3);
+    await page.getByRole("button", { name: "背景飄動", exact: true }).tap();
+    await expect(page.locator(".ambient-decorations")).toBeHidden();
+    await page.addScriptTag({ content: axe.source });
+    const violations = await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })));
+    expect(violations).toEqual([]);
+    await page.screenshot({ path: "test-results/cat-mobile-v0.2.0.png", fullPage: true });
   });
 });
