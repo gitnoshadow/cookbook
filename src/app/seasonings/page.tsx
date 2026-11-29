@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useRemote } from "@/lib/useRemote";
 import LoadState from "@/components/LoadState";
 import Link from "next/link";
+import SearchBar from "@/components/SearchBar";
 import SeasoningCard from "@/components/SeasoningCard";
 
 type Seasoning = {
@@ -37,6 +38,12 @@ function SeasoningsContent() {
         </Link>
       </div>
 
+      <div className="cute-card p-5 mb-6">
+        <p className="font-semibold mb-3">🔎 找找家裡的調味粉</p>
+        <SearchBar query={query} />
+        {query && <form action="/seasonings" method="get" className="mt-3"><button type="submit" className="cute-btn add-field">清除搜尋</button></form>}
+      </div>
+      {!state.loading && !state.error && <p role="status" className="mb-4">🐾 找到 {seasonings.length} 種調味粉</p>}
       {state.loading || state.error ? <LoadState {...state} /> : seasonings.length === 0 ? (
         <div className="text-center py-20">
           <p className="text-5xl mb-4">🧂</p>

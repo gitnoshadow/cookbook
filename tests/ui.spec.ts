@@ -311,10 +311,10 @@ test("分頁隱藏時背景暫停，回來後恢復", async ({ page }) => {
 
 test.describe("手機彩蛋與版號", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 800 }, deviceScaleFactor: 2 });
-  test("顯示 v0.4.0，小貓與開關無溢出且通過無障礙檢查", async ({ page }) => {
+  test("顯示 v0.4.1，小貓與開關無溢出且通過無障礙檢查", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByLabel("網站版本 0.4.0")).toHaveText("v0.4.0");
-    await expect(page.getByRole("contentinfo")).toContainText("v0.4.0");
+    await expect(page.getByLabel("網站版本 0.4.1")).toHaveText("v0.4.1");
+    await expect(page.getByRole("contentinfo")).toContainText("v0.4.1");
     await page.getByRole("button", { name: "小貓互動彩蛋" }).tap();
     await expect(page.getByRole("region", { name: "小貓的料理鼓勵" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -324,7 +324,7 @@ test.describe("手機彩蛋與版號", () => {
     await page.addScriptTag({ content: axe.source });
     const violations = await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })));
     expect(violations).toEqual([]);
-    await page.screenshot({ path: "test-results/cat-mobile-v0.4.0.png", fullPage: true });
+    await page.screenshot({ path: "test-results/cat-mobile-v0.4.1.png", fullPage: true });
   });
 });
 
@@ -353,4 +353,9 @@ test("食譜搜尋支援名稱食材調味粉與組合篩選",async({page})=>{
  await page.getByRole('button',{name:'清除搜尋與篩選'}).click();await page.getByLabel('⏱ 烹調時間').selectOption('15');await expect(page.getByRole('heading',{name:'咖哩飯',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'未填時間',exact:true})).toHaveCount(0);
  await page.getByLabel('📊 難易度').selectOption('中等');await expect(page.getByText(/沒有符合條件的食譜/)).toBeVisible();await page.getByRole('button',{name:'顯示全部食譜'}).click();await page.getByLabel('💗 只看收藏').check();await expect(page.getByRole('heading',{name:'咖哩飯',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'胡椒蝦',exact:true})).toHaveCount(0);
  await page.route('**/api/recipes/1/favorite',route=>route.fulfill({json:{...recipe,isFavorited:false}}));await page.getByRole('button',{name:'收藏「咖哩飯」'}).click();await expect(page.getByText(/沒有符合條件的食譜/)).toBeVisible();
+});
+
+test("調味粉頁可搜尋並保留關鍵字，再清除搜尋",async({page})=>{
+ await page.route('**/api/seasonings*',route=>{const q=new URL(route.request().url()).searchParams.get('q');return route.fulfill({json:q==='不存在'?[]:[seasoning]});});
+ await page.goto('/seasonings');await page.getByLabel('搜尋調味粉').fill('咖哩');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page).toHaveURL(/q=/);await expect(page.getByLabel('搜尋調味粉')).toHaveValue('咖哩');await expect(page.getByRole('heading',{name:'咖哩粉',exact:true})).toBeVisible();await page.getByLabel('搜尋調味粉').fill('不存在');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByText('沒有找到符合的調味粉，換個關鍵字試試？')).toBeVisible();await page.getByRole('button',{name:'清除搜尋'}).click();await expect(page.getByLabel('搜尋調味粉')).toHaveValue('');await expect(page.getByRole('heading',{name:'咖哩粉',exact:true})).toBeVisible();
 });
