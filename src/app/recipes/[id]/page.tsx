@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import RecipeTools from "@/components/RecipeTools";
 import RecipeShareCard from "@/components/RecipeShareCard";
 import FavoriteButton from "@/components/FavoriteButton";
 import Photo from "@/components/Photo";
@@ -117,6 +118,7 @@ export default function RecipeDetailPage() {
         </div>
       )}
 
+      <RecipeTools id={data.id} ingredients={ingredients} steps={steps} />
       <div className="grid md:grid-cols-2 gap-8">
         <div className="cute-card p-6">
           <h2 className="text-xl font-bold mb-4" style={{ color: "#5d4037" }}>🥘 食材</h2>

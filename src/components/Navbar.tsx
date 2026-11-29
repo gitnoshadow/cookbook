@@ -47,7 +47,7 @@ export default function Navbar({ version }: { version: string }) {
       </div>
       <nav aria-label="主要" className="site-nav">
         <ul>
-          {[["/seasonings", "所有調味粉"], ["/recipes", "所有食譜"], ["/favorites", "⭐ 我的最愛"]].map(([href, label]) => <li key={href}>
+          {[["/seasonings", "所有調味粉"], ["/recipes", "所有食譜"], ["/favorites", "⭐ 我的最愛"], ["/shopping", "🛒 購物清單"]].map(([href, label]) => <li key={href}>
             <Link href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
           </li>)}
           <li><button type="button" disabled={exporting} onClick={exportBackup}>{exporting ? "匯出中…" : "📥 匯出"}</button></li>

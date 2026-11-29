@@ -1,0 +1,6 @@
+"use client";
+import { useEffect,useState,useRef } from "react";
+export default function DraftForm<T extends object>({value,onRestore,draftKey}:{value:T;onRestore:(value:T)=>void;draftKey:string}){const pending=useRef(false); const [saved,setSaved]=useState<T|null>(null);const [status,setStatus]=useState("");
+useEffect(()=>{const timer=setTimeout(()=>{try{const raw=localStorage.getItem(draftKey);if(raw){const data=JSON.parse(raw);if(data&&typeof data==="object"&&Object.keys(value).every(key=>key in data)){pending.current=true;setSaved(data);}}}catch{}},0);return()=>clearTimeout(timer);},[draftKey]);
+useEffect(()=>{const timer=setTimeout(()=>{if(pending.current)return;try{localStorage.setItem(draftKey,JSON.stringify(value));setStatus("草稿收好了，喵（保存在此瀏覽器）");}catch{setStatus("無法自動保存草稿，請保持頁面開啟");}},600);return()=>clearTimeout(timer);},[value,draftKey]);
+return <aside className="cute-card p-3 mb-4"><p role="status">{status}</p>{saved&&<div className="flex gap-2"><button type="button" className="cute-btn add-field" onClick={()=>{onRestore(saved);pending.current=false;setSaved(null);}}>恢復上次草稿</button><button type="button" className="cute-btn" onClick={()=>{pending.current=false;setSaved(null);try{localStorage.removeItem(draftKey);}catch{}}}>捨棄舊草稿</button></div>}</aside>}

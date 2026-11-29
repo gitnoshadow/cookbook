@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { errorMessage, readJson } from "@/lib/http";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFeedback } from "@/components/FeedbackProvider";
+import DraftForm from "@/components/DraftForm";
 import ImageUpload from "@/components/ImageUpload";
 import AnimatedListEditor from "@/components/AnimatedListEditor";
 import StepsEditor from "@/components/StepsEditor";
@@ -68,6 +69,7 @@ function NewRecipeForm() {
         }),
       });
       await readJson(res);
+      try { localStorage.removeItem(`draft-recipe-new`); } catch {}
       notify("記下來了，喵！食譜已儲存");
       router.push("/recipes");
     } catch (error) { setError(errorMessage(error)); }
@@ -77,6 +79,7 @@ function NewRecipeForm() {
   return (
     <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-8" style={{ color: "#5d4037" }}>✨ 新增食譜</h1>
+      <DraftForm value={form} onRestore={setForm} draftKey={`draft-recipe-new`} />
       <form onSubmit={handleSubmit} aria-busy={saving || uploading} className="cute-card p-6 flex flex-col gap-5">
         <div>
           <label htmlFor="field-1" className="font-semibold block mb-2" style={{ color: "#5d4037" }}>🍽️ 食譜名稱</label>

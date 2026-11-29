@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useFeedback } from "@/components/FeedbackProvider";
+import DraftForm from "@/components/DraftForm";
 import ImageUpload from "@/components/ImageUpload";
 
 type SearchResult = { id: number; name: string; description: string | null };
@@ -47,6 +48,7 @@ export default function NewSeasoningPage() {
         body: JSON.stringify(form),
       });
       await readJson(res);
+      try { localStorage.removeItem(`draft-seasoning-new`); } catch {}
       notify("記下來了，喵！調味粉已儲存");
       router.push("/seasonings");
     } catch (error) { setError(errorMessage(error)); }
@@ -83,6 +85,7 @@ export default function NewSeasoningPage() {
         )}
       </div>
 
+      <DraftForm value={form} onRestore={setForm} draftKey={`draft-seasoning-new`} />
       <form onSubmit={handleSubmit} aria-busy={saving || uploading} className="cute-card p-6 flex flex-col gap-5">
         <div>
           <label htmlFor="field-1" className="font-semibold block mb-2" style={{ color: "#5d4037" }}>🧂 調味粉名稱</label>

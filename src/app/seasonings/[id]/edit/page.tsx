@@ -4,6 +4,7 @@ import { errorMessage, readJson } from "@/lib/http";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useFeedback } from "@/components/FeedbackProvider";
+import DraftForm from "@/components/DraftForm";
 import ImageUpload from "@/components/ImageUpload";
 
 export default function EditSeasoningPage() {
@@ -47,6 +48,7 @@ export default function EditSeasoningPage() {
         body: JSON.stringify(form),
       });
       await readJson(res);
+      try { localStorage.removeItem(`draft-seasoning-edit-${id}`); } catch {}
       notify("記下來了，喵！調味粉已儲存");
       router.push(`/seasonings/${id}`);
     } catch (error) { setError(errorMessage(error)); }
@@ -61,6 +63,7 @@ export default function EditSeasoningPage() {
   return (
     <div className="max-w-lg mx-auto">
       <h1 className="text-2xl font-bold mb-8" style={{ color: "#5d4037" }}>✏️ 編輯調味粉</h1>
+      <DraftForm value={form} onRestore={setForm} draftKey={`draft-seasoning-edit-${id}`} />
       <form onSubmit={handleSubmit} aria-busy={saving || uploading} className="cute-card p-6 flex flex-col gap-5">
         <div>
           <label htmlFor="field-1" className="font-semibold block mb-2" style={{ color: "#5d4037" }}>🧂 調味粉名稱</label>

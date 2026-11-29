@@ -311,10 +311,10 @@ test("分頁隱藏時背景暫停，回來後恢復", async ({ page }) => {
 
 test.describe("手機彩蛋與版號", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 800 }, deviceScaleFactor: 2 });
-  test("顯示 v0.2.0，小貓與開關無溢出且通過無障礙檢查", async ({ page }) => {
+  test("顯示 v0.3.0，小貓與開關無溢出且通過無障礙檢查", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByLabel("網站版本 0.2.0")).toHaveText("v0.2.0");
-    await expect(page.getByRole("contentinfo")).toContainText("v0.2.0");
+    await expect(page.getByLabel("網站版本 0.3.0")).toHaveText("v0.3.0");
+    await expect(page.getByRole("contentinfo")).toContainText("v0.3.0");
     await page.getByRole("button", { name: "小貓互動彩蛋" }).tap();
     await expect(page.getByRole("region", { name: "小貓的料理鼓勵" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -324,6 +324,11 @@ test.describe("手機彩蛋與版號", () => {
     await page.addScriptTag({ content: axe.source });
     const violations = await page.evaluate(async () => (await (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map(v => ({ id: v.id, targets: v.nodes.map(n => n.target) })));
     expect(violations).toEqual([]);
-    await page.screenshot({ path: "test-results/cat-mobile-v0.2.0.png", fullPage: true });
+    await page.screenshot({ path: "test-results/cat-mobile-v0.3.0.png", fullPage: true });
   });
+});
+
+test("草稿、料理進度和購物清單保存",async({page})=>{
+ await page.goto('/recipes/new');await page.getByLabel(/食譜名稱/).fill('草稿料理');await expect(page.getByText('草稿收好了，喵（保存在此瀏覽器）')).toBeVisible();await page.reload();await page.getByRole('button',{name:'恢復上次草稿'}).click();await expect(page.getByLabel(/食譜名稱/)).toHaveValue('草稿料理');
+ await page.goto('/recipes/1');await page.getByRole('button',{name:'👩‍🍳 料理模式'}).click();await page.getByRole('button',{name:'完成這步'}).click();await expect(page.getByText('🐱 完成料理了，喵！')).toBeVisible();await page.getByRole('button',{name:'🛒 食材加入購物清單'}).click();await page.getByRole('link',{name:'查看購物清單'}).click();await page.getByRole('checkbox').check();await page.reload();await expect(page.getByRole('checkbox')).toBeChecked();
 });
